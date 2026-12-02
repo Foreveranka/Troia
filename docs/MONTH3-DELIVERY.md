@@ -4,22 +4,22 @@ Three deliverables implement the agreed merchant integration and time-limited es
 The four-week plan below maps the completed engineering work; it does not claim four weeks
 of elapsed work or an independently operated merchant partnership.
 
-| Planned period | Delivered work                                                                                         | Verification                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Week 1         | Merchant wallet authentication, server-side order API, fixed amount/payee/deadline and hosted checkout | Single-use signatures, key revocation, immutable fields and reference replay tests                            |
-| Week 2         | Soroban escrow, original-pool funding proof, merchant acceptance and permissionless expiry             | Rust authorization, amount, boundary, replay and concurrent-order accounting tests; deployed testnet contract |
-| Week 3         | Existing card and IBAN funding integration; extension states and receipts; dedicated durable keeper    | HTTP integration tests; live IBAN funding, acceptance and expiry transactions                                 |
-| Week 4         | Separate merchant fixture, restart/backup verification, documentation and reproducible evidence        | Public example checkout, retained receipts, refund reservation, zero pool drift, automated checks             |
+| Planned period | Delivered work                                                                                         | Verification                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Week 1         | Merchant wallet authentication, server-side order API, fixed amount/payee/deadline and hosted checkout | Single-use signatures, key revocation, immutable fields and reference replay tests                                  |
+| Week 2         | Soroban escrow, original-pool funding proof, merchant acceptance and permissionless expiry             | Rust authorization, amount, boundary, replay and concurrent-order accounting tests; deployed testnet contract       |
+| Week 3         | Existing card and IBAN funding integration; extension states and receipts; dedicated durable keeper    | HTTP integration tests; live IBAN funding, acceptance and expiry transactions                                       |
+| Week 4         | HareLink interoperability test, restart/backup verification, documentation and reproducible evidence   | HareLink verified receipt via CLI adapter, retained receipts, refund reservation, zero pool drift, automated checks |
 
 ## Deliverable 1 — Merchant integration kit
 
 - [Merchant panel](https://troiapay.xyz/merchant)
-- [Separate hosted example merchant](https://merchant-demo.troiapay.xyz/)
+- [HareLink verified test receipt](https://stellar-paylink-lac.vercel.app/pay/XLeXjL0gAAxx) and [adapter scope](HARELINK-TESTNET.md)
 - [Integration guide](merchant-integration.md) and [complete example server](../scripts/example-merchant.mjs)
 - Authentication requires a wallet signature. Order creation fixes the authenticated payee,
   amount, issuer, reference and deadline. Removing the capability cannot downgrade a managed
   order into a direct legacy payout. API keys stay server-side and expire after 30 days.
-- The separate example is operated by Troia as a test fixture, not an independent customer pilot.
+- The hosted Troia example merchant has been retired. HareLink is the external application tested; the payment used a dedicated test relay and Troia-controlled recipient, not a customer pilot. Native HareLink extension support is not yet included.
 
 ## Deliverable 2 — Time-limited Soroban escrow
 
@@ -44,6 +44,7 @@ is never presented as merchant settlement. Its receipt contains the release tran
 - [IBAN → escrow → merchant acceptance evidence](evidence/month3-accept.json)
 - [IBAN → escrow → expired return evidence](evidence/month3-expire.json)
 - [Independent contract reads and transaction confirmation](evidence/month3-chain-verification.json)
+- [HareLink classic-memo interoperability evidence](evidence/harelink-testnet.json)
 - [VPS restart, refund reservation and backup evidence](evidence/month3-operations.json)
 - [Deployment details](DEPLOYMENTS.md) and [operations runbook](MONTH3-OPERATIONS.md)
 

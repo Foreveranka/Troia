@@ -64,14 +64,14 @@ a card or IBAN. Troia records an outstanding customer refund liability and keeps
 returned principal unavailable for new orders. A provider refund and reconciliation
 process is required before real-fiat use.
 
-## Separate example merchant
+## Optional local example
 
 Set TROIA_MERCHANT_API_KEY and run node scripts/example-merchant.mjs. Open
-http://127.0.0.1:5180, or try https://merchant-demo.troiapay.xyz/. Its server creates a fixed-price order and redirects to Troia.
+http://127.0.0.1:5180. Its server creates a fixed-price order and redirects to Troia.
 TROIA_API_URL can point at a local test backend.
 
-This is a runnable integration example, not an independently operated merchant or
-a completed customer pilot. See the script for the complete server-side request.
+The former hosted version is disabled. This remains an optional local integration fixture.
+For the external application trial, see the [HareLink test and its CLI-only scope](HARELINK-TESTNET.md). See the script for the complete server-side request.
 
 ## Recovery
 

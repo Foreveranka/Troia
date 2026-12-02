@@ -1,0 +1,57 @@
+{
+  "verifiedAt": "2026-12-02T22:13:09.618Z",
+  "network": "Stellar Testnet",
+  "service": "active",
+  "automaticRestarts": 1,
+  "backupTimer": "enabled",
+  "backups": ["state-20261202T220526Z.tar.gz", "state-20261202T221251Z.tar.gz"],
+  "refundReservations": [
+    {
+      "order_id": "refund-liability:m3-0221cf0ac4252f6c25f97ad8",
+      "amount_stroops": "1000000",
+      "settled": 0
+    }
+  ],
+  "otherServices": ["active", "active", "active"],
+  "receiptsBefore": [
+    {
+      "orderId": "m3-6c854d02223b2ba0ad7b0d4b",
+      "status": "completed",
+      "txHash": "6cc583bbf0eb9494d9c41ae5dd571da6219223d6b4767812d65fba7887c31df1",
+      "returnTxHash": null
+    },
+    {
+      "orderId": "m3-0221cf0ac4252f6c25f97ad8",
+      "status": "expired_returned",
+      "txHash": null,
+      "returnTxHash": "a3f60d8c325e4b12284005cbc78ec19097141e0c6f5796b79ed6167e975e084f"
+    },
+    {
+      "orderId": "m3-7ea83da8574e89577041495f",
+      "status": "completed",
+      "txHash": "1afc1b9a2c70972c09db7f8163360e15695b307ccbf1b6b5237bdb8003ab33f6",
+      "returnTxHash": null
+    }
+  ],
+  "receiptsAfter": [
+    {
+      "orderId": "m3-6c854d02223b2ba0ad7b0d4b",
+      "status": "completed",
+      "txHash": "6cc583bbf0eb9494d9c41ae5dd571da6219223d6b4767812d65fba7887c31df1",
+      "returnTxHash": null
+    },
+    {
+      "orderId": "m3-0221cf0ac4252f6c25f97ad8",
+      "status": "expired_returned",
+      "txHash": null,
+      "returnTxHash": "a3f60d8c325e4b12284005cbc78ec19097141e0c6f5796b79ed6167e975e084f"
+    },
+    {
+      "orderId": "m3-7ea83da8574e89577041495f",
+      "status": "completed",
+      "txHash": "1afc1b9a2c70972c09db7f8163360e15695b307ccbf1b6b5237bdb8003ab33f6",
+      "returnTxHash": null
+    }
+  ],
+  "killRecovery": "SIGKILL followed by automatic systemd restart; receipts unchanged"
+}

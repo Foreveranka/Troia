@@ -23,6 +23,7 @@ export {
   BINANCE_SOURCE,
   BYBIT_SOURCE,
   OKX_SOURCE,
+  BTCTURK_SOURCE,
 } from './cex-spot.js';
 export type { CexSource, CexOracleOptions } from './cex-spot.js';
 

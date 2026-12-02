@@ -9,6 +9,7 @@ import { toStroops } from './amount';
 import type { BankTransferInstructions } from './bank-transfer';
 
 export interface IntentBody {
+  readonly merchantOrderToken?: string;
   readonly paymentMethod?: 'card' | 'bank_transfer';
   readonly orderId: string;
   readonly destination: string;
@@ -26,7 +27,15 @@ export type BuildIntentResult =
     };
 
 /** The coarse public status the backend exposes on GET /status/:orderId (never the internal crypto state). */
-export type PublicStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'review';
+export type PublicStatus =
+  | 'pending'
+  | 'processing'
+  | 'completed'
+  | 'failed'
+  | 'review'
+  | 'payment_received'
+  | 'awaiting_acceptance'
+  | 'expired_returned';
 
 /** The successful POST /intent response. The extension opens paymentPageUrl (iyzico's hosted card page) in a
  *  new tab and then polls GET /status. */
@@ -86,6 +95,24 @@ export function statusCopy(status: PublicStatus): {
   terminal: boolean;
 } {
   switch (status) {
+    case 'payment_received':
+      return {
+        text: 'Ödeme alındı. Güvenli bekletme hazırlanıyor…',
+        kind: 'info',
+        terminal: false,
+      };
+    case 'awaiting_acceptance':
+      return {
+        text: 'Ödeme alındı. Satıcının siparişi kabul etmesi bekleniyor…',
+        kind: 'info',
+        terminal: false,
+      };
+    case 'expired_returned':
+      return {
+        text: 'Kabul süresi doldu. USDC kaynak havuza döndü. Kart/IBAN’a TL iadesi için inceleme gerekir; yeniden ödeme göndermeyin.',
+        kind: 'info',
+        terminal: true,
+      };
     case 'pending':
       return { text: 'Kart ödemeniz bekleniyor…', kind: 'info', terminal: false };
     case 'processing':
@@ -123,6 +150,7 @@ export async function buildIntentBody(detection: Detection): Promise<BuildIntent
   return {
     ok: true,
     body: {
+      ...(sep7.merchantOrderToken ? { merchantOrderToken: sep7.merchantOrderToken } : {}),
       orderId,
       destination: sep7.destination,
       amountStroops: stroops.toString(),

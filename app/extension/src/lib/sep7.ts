@@ -3,6 +3,7 @@
 // the query parameters. Read-only and total — malformed input returns null, never throws.
 
 export interface Sep7Pay {
+  readonly merchantOrderToken?: string;
   readonly operation: 'pay';
   readonly destination: string;
   readonly amount: string;
@@ -28,6 +29,7 @@ export function parseSep7(uri: string): Sep7Pay | null {
     return null;
 
   return {
+    ...(params.has('troia_order') ? { merchantOrderToken: params.get('troia_order')! } : {}),
     operation: 'pay',
     destination,
     amount,

@@ -48,6 +48,7 @@ export interface Quote {
 export type QuoteFn = (usdcStroops: bigint) => Promise<Quote>;
 
 export interface AppDeps {
+  readonly merchantCheckout?: MerchantCheckout;
   readonly bankQuote?: QuoteFn;
   readonly engine: EngineDeps;
   readonly registry: OrderRegistry;
@@ -67,6 +68,13 @@ export interface AppDeps {
    *  with accepted NEW orders counted against a per-session budget (429 when spent). Omitted -> /intent stays
    *  open exactly as before (the offline suite's default); the durable deployment always wires this. */
   readonly intentAuth?: IntentAuthConfig;
+}
+
+export interface MerchantCheckout {
+  authorize(
+    body: Record<string, unknown>,
+  ): { body: Record<string, unknown>; managed: boolean } | { error: string; status: number };
+  view(orderId: string): Record<string, unknown> | undefined;
 }
 
 /** Configuration for the /intent session gate (C-13). The secret may be per-boot random: verification is
@@ -165,6 +173,23 @@ export function createApp(deps: AppDeps): FastifyInstance {
   // real customer IP in production (the buyer IP is only iyzico's fraud-score field, so trusting the proxy hop
   // here carries no auth/money authority).
   const app = Fastify({ bodyLimit: 1024 * 1024, trustProxy: true });
+  // Funding an escrow is not merchant settlement. Keep legacy statuses intact, overlay managed orders.
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (
+      deps.merchantCheckout &&
+      reply.statusCode === 200 &&
+      request.method === 'GET' &&
+      /^\/(status|receipt)\//.test(request.url) &&
+      typeof payload === 'string'
+    ) {
+      const data = JSON.parse(payload) as Record<string, unknown>;
+      if (typeof data.orderId === 'string') {
+        const view = deps.merchantCheckout.view(data.orderId);
+        if (view) return JSON.stringify({ ...data, ...view });
+      }
+    }
+    return payload;
+  });
 
   // Rate limiting is opt-in per route (`global: false`), and only POST /intent opts in — it is the one route that
   // reserves the pool and initializes a hosted charge, so it is the one worth defending; GET /status is polled every
@@ -218,7 +243,14 @@ export function createApp(deps: AppDeps): FastifyInstance {
     const raw = request.body;
     if (typeof raw !== 'object' || raw === null)
       return reply.code(400).send({ error: 'BadRequest' });
-    const body = raw as Record<string, unknown>;
+    let body = raw as Record<string, unknown>;
+    let managed = false;
+    if (deps.merchantCheckout) {
+      const checked = deps.merchantCheckout.authorize(body);
+      if ('error' in checked) return reply.code(checked.status).send({ error: checked.error });
+      body = checked.body;
+      managed = checked.managed;
+    }
     const paymentMethod = body.paymentMethod ?? 'card';
     if (paymentMethod !== 'card' && paymentMethod !== 'bank_transfer')
       return reply.code(400).send({ error: 'BadPaymentMethod' });
@@ -312,7 +344,9 @@ export function createApp(deps: AppDeps): FastifyInstance {
 
     let snapshot;
     try {
-      snapshot = await engine.stellar.loadDestinationSnapshot(destination);
+      snapshot = managed
+        ? { exists: true, trustlines: [] }
+        : await engine.stellar.loadDestinationSnapshot(destination);
     } catch {
       return reply.code(502).send({ error: 'SnapshotUnavailable' });
     }
@@ -528,7 +562,8 @@ export function createApp(deps: AppDeps): FastifyInstance {
           const bank = rec?.ctx.bankTransfer;
           const body = request.body as { sandboxToken?: unknown } | null;
           if (
-            bank?.providerId !== 'tr-mock-anchor' ||
+            !bank ||
+            !['tr-mock-anchor', 'troia-sandbox'].includes(bank?.providerId ?? '') ||
             !bank.sandboxToken ||
             body?.sandboxToken !== bank.sandboxToken
           )

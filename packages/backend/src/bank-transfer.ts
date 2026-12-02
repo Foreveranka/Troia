@@ -92,7 +92,7 @@ export function parseBankInstructions(value: unknown): BankTransferInstructions 
     amountTry: o.amountTry,
     currency: 'TRY',
     expiresAtUnix: o.expiresAtUnix as number,
-    ...(o.providerId === 'tr-mock-anchor' &&
+    ...(['tr-mock-anchor', 'troia-sandbox'].includes(o.providerId as string) &&
     typeof o.sandboxToken === 'string' &&
     /^[a-f0-9]{64}$/.test(o.sandboxToken)
       ? { sandboxToken: o.sandboxToken }

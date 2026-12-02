@@ -22,7 +22,7 @@ const BACKEND_PATTERN = hostPattern(BACKEND_BASE_URL);
 export default defineManifest({
   manifest_version: 3,
   name: 'Troia',
-  version: '0.0.1',
+  version: '0.0.2',
   description: 'Troy card checkout and Stellar testnet bank transfers',
   icons: {
     16: 'icons/icon-16.png',

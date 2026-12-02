@@ -1,5 +1,24 @@
 # Troia testnet deployment
 
+## Month 3 deployment — 3 December 2026
+
+The active backend moved to the current VPS and retains the same pool and Circle testnet asset.
+The old VPS database was unreachable and was not recovered; this instance starts a new journal
+from the live onchain balance. Historical October proofs below remain dated historical evidence.
+
+- Merchant panel: https://troiapay.xyz/merchant
+- Separate example merchant: https://merchant-demo.troiapay.xyz/
+- Escrow: `CDNK7GT7NDBAUY64CGFDUAHP3GXCCXKKD5CWH7LCYN6O3ERSH6PTN6IE`
+- Current payout operator: `GBFQHVW3MHLG4H3WBGO53I7MYW7TF34H7HFWUIXHNACIZFJQXCRPUAIB`
+- Escrow keeper (separate fee account): `GCKU5IJECTANEIKSYFDDKN4YJZUVN2FFKACBLQIYOQN2XLH4XOLUZ7QC`
+- [Operator rotation](https://stellar.expert/explorer/testnet/tx/2226a55fb074f6ef6dd55bcff5805e959e0d871be0b6d871cea08e49cc0b2c32)
+- [Pool upgrade](https://stellar.expert/explorer/testnet/tx/d4392b4fc779ac0e4ee14bba176731c497de41f55783eec74446d44114738d08), WASM `a04ef13c1773d152534c14555ecca4d7a7cf3343f465cb17c27319a50a8e897f`
+- [Escrow deployment](https://stellar.expert/explorer/testnet/tx/0ae988d69646550f485838699cd4d43e62e2432357d8632e067e64e81f89a249), WASM `a441f6bc9afff5e6683aab0f4b94e6718cdd1a2d848b58b57f6bba52f611cab2`
+
+See [Month 3 delivery and live proofs](MONTH3-DELIVERY.md), [merchant integration](merchant-integration.md)
+and [operations](MONTH3-OPERATIONS.md). The hosted IBAN demo explicitly uses the local simulator
+because the former external mock anchor hostname no longer resolves. No real bank receipt is claimed.
+
 ## Persistent VPS hosting — 17 October 2026
 
 The backend now runs as a dedicated, unprivileged Linux systemd service. Public HTTPS API:

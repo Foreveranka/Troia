@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/troy_pool"]
+members = ["contracts/troy_pool", "contracts/troia_escrow"]
 
 [workspace.package]
 version = "0.0.0"

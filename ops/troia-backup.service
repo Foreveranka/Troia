@@ -1,0 +1,5 @@
+[Unit]
+Description=Troia consistent testnet state backup
+[Service]
+Type=oneshot
+ExecStart=/opt/troia/current/ops/backup-state.sh

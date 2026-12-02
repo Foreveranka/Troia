@@ -26,7 +26,7 @@ const archive = resolve(downloads, 'troia-testnet.zip');
 rmSync(archive, { force: true });
 execFileSync('zip', ['-qr', archive, 'troia-testnet'], { cwd: zipRoot });
 for (const [app, name, paths] of [
-  ['storefront', 'intro', ['/wallet', '/store']],
+  ['storefront', 'intro', ['/wallet', '/store', '/merchant', '/checkout/:token']],
   ['gamestore', 'demo', ['/shop']],
 ]) {
   const target = resolve(root, '.deploy', name);
@@ -48,6 +48,7 @@ for (const [app, name, paths] of [
       'return',
       'webhook',
       'sandbox/bank-transfer/:order/simulate',
+      'merchant/:path*',
     ])
       rewrites.unshift({ source: `/api/${path}`, destination: `${upstream.origin}/${path}` });
   }

@@ -6,6 +6,8 @@ import { makeQuoteFn } from './quote.js';
 import type { NetworkConfig } from '@troia/config';
 import { TrMockAnchorProvider } from './tr-mock-anchor-provider.js';
 import { join } from 'node:path';
+import { LocalBankSandbox } from './local-bank-sandbox.js';
+import { OrderDb } from './order-db.js';
 
 export function buildBankTransferConfig(
   env: Record<string, string | undefined>,
@@ -15,6 +17,12 @@ export function buildBankTransferConfig(
 ): ServerDeps['bankTransfer'] {
   const mode = env.BANK_TRANSFER_MODE?.trim() || 'disabled';
   if (mode === 'disabled') return undefined;
+  if (mode === 'local-sandbox') {
+    if (!sandbox || sandbox.network.network !== 'testnet')
+      throw new Error('Local sandbox requires testnet');
+    const provider = new LocalBankSandbox(new OrderDb(join(sandbox.dataDir, 'local-bank.db')));
+    return { provider, quote: (amount) => provider.quote(amount) };
+  }
   if (mode === 'tr-mock-anchor') {
     if (sandbox === undefined)
       throw new Error('Sandbox network and durable directory are required');

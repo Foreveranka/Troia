@@ -85,6 +85,7 @@ function startPolling(
   stopPolling();
   let polls = 0;
   let sawProcessing = false;
+  let lastStatus: string | null = null;
   pollTimer = setInterval(() => {
     if (h !== handle) {
       stopPolling(); // the banner was dismissed or replaced
@@ -98,9 +99,11 @@ function startPolling(
       // never paid, so it is safe to say no charge was made. Either way do NOT auto-retry: this order is still
       // live on the backend and its card form may still be open, so minting a second order could double-charge.
       h.setStatus(
-        sawProcessing
-          ? 'Ödeme alındı. Transfer biraz daha uzun sürüyor ve kısa süre içinde tamamlanacak. Bu pencereyi güvenle kapatabilirsiniz.'
-          : 'Ödeme durumu doğrulanamadı. Açık ödeme sekmesini kontrol edin; aynı ödemeyi yeniden başlatmayın.',
+        lastStatus === 'awaiting_acceptance'
+          ? 'Ödeme alındı. Satıcının kabulü bekleniyor; sonucu Troia sipariş sayfasından takip edebilirsiniz. Yeniden ödeme yapmayın.'
+          : sawProcessing
+            ? 'Ödeme alındı. Sonuç henüz doğrulanamadı; sipariş sayfasından takip edin ve yeniden ödeme yapmayın.'
+            : 'Ödeme durumu doğrulanamadı. Açık ödeme sekmesini kontrol edin; aynı ödemeyi yeniden başlatmayın.',
         sawProcessing ? 'info' : 'error',
       );
       h.hidePay();
@@ -111,7 +114,11 @@ function startPolling(
       { type: 'TROIA_STATUS', orderId },
       (res: StatusOutcome | undefined) => {
         if (chrome.runtime.lastError || res === undefined || !res.ok) return; // transient — keep polling
-        if (res.status === 'processing' && !sawProcessing) {
+        lastStatus = res.status;
+        if (
+          ['processing', 'payment_received', 'awaiting_acceptance'].includes(res.status) &&
+          !sawProcessing
+        ) {
           // payment received — reset the budget so the settlement-confirm window is fresh, not consumed by the
           // time the buyer spent on the card form.
           sawProcessing = true;
@@ -177,7 +184,11 @@ function startPolling(
             },
           );
         }
-        if (terminal && method === 'bank_transfer') h.showBankTransfer(null);
+        if (
+          method === 'bank_transfer' &&
+          (terminal || ['payment_received', 'awaiting_acceptance'].includes(res.status))
+        )
+          h.showBankTransfer(null);
         if (terminal) stopPolling();
       },
     );

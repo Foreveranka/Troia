@@ -84,6 +84,16 @@ pub enum DataKey {
     Paused,
     /// Persistent replay guard, keyed by the order-derived `tx_id`.
     Processed(BytesN<32>),
+    Payment(BytesN<32>),
+}
+
+/// Immutable proof of a pool outflow. Escrow verifies this before attributing deposited tokens.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Payment {
+    pub destination: Address,
+    pub amount: i128,
+    pub token: Address,
 }
 
 fn read_admin(env: &Env) -> Address {
@@ -96,10 +106,15 @@ fn read_sac(env: &Env) -> Address {
     env.storage().instance().get(&DataKey::UsdcSac).unwrap()
 }
 fn read_paused(env: &Env) -> bool {
-    env.storage().instance().get(&DataKey::Paused).unwrap_or(false)
+    env.storage()
+        .instance()
+        .get(&DataKey::Paused)
+        .unwrap_or(false)
 }
 fn bump_instance(env: &Env) {
-    env.storage().instance().extend_ttl(INSTANCE_THRESHOLD, INSTANCE_BUMP);
+    env.storage()
+        .instance()
+        .extend_ttl(INSTANCE_THRESHOLD, INSTANCE_BUMP);
 }
 
 #[contract]
@@ -167,7 +182,27 @@ impl TroyPool {
 
         usdc.transfer(&pool, &merchant, &amount);
 
-        PaymentMade { tx_id, merchant, amount, applied_rate, memo }.publish(&env);
+        let payment_key = DataKey::Payment(tx_id.clone());
+        env.storage().persistent().set(
+            &payment_key,
+            &Payment {
+                destination: merchant.clone(),
+                amount,
+                token: read_sac(&env),
+            },
+        );
+        env.storage()
+            .persistent()
+            .extend_ttl(&payment_key, PROCESSED_THRESHOLD, PROCESSED_BUMP);
+
+        PaymentMade {
+            tx_id,
+            merchant,
+            amount,
+            applied_rate,
+            memo,
+        }
+        .publish(&env);
 
         bump_instance(&env);
         Ok(())
@@ -198,7 +233,11 @@ impl TroyPool {
         let old = read_operator(&env);
         env.storage().instance().set(&DataKey::Operator, &operator);
         bump_instance(&env);
-        OperatorChanged { old_operator: old, new_operator: operator }.publish(&env);
+        OperatorChanged {
+            old_operator: old,
+            new_operator: operator,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -209,7 +248,11 @@ impl TroyPool {
         old.require_auth();
         env.storage().instance().set(&DataKey::Admin, &new_admin);
         bump_instance(&env);
-        AdminChanged { old_admin: old, new_admin }.publish(&env);
+        AdminChanged {
+            old_admin: old,
+            new_admin,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -217,7 +260,8 @@ impl TroyPool {
     /// C-address, stored state, and pool balance are preserved). Takes effect after this invocation.
     pub fn upgrade(env: Env, wasm_hash: BytesN<32>) -> Result<(), Error> {
         read_admin(&env).require_auth();
-        env.deployer().update_current_contract_wasm(wasm_hash.clone());
+        env.deployer()
+            .update_current_contract_wasm(wasm_hash.clone());
         Upgraded { wasm_hash }.publish(&env);
         Ok(())
     }
@@ -227,6 +271,17 @@ impl TroyPool {
     /// True once `pay()` has settled this `tx_id` (the replay-guard predicate).
     pub fn is_processed(env: Env, tx_id: BytesN<32>) -> bool {
         env.storage().persistent().has(&DataKey::Processed(tx_id))
+    }
+    pub fn payment(env: Env, tx_id: BytesN<32>) -> Option<Payment> {
+        let key = DataKey::Payment(tx_id);
+        let value = env.storage().persistent().get(&key);
+        if value.is_some() {
+            env.storage()
+                .persistent()
+                .extend_ttl(&key, PROCESSED_THRESHOLD, PROCESSED_BUMP);
+        }
+        bump_instance(&env);
+        value
     }
     pub fn is_paused(env: Env) -> bool {
         read_paused(&env)

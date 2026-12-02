@@ -25,7 +25,8 @@
     "@troia/psp": "workspace:*",
     "@troia/rebalance": "workspace:*",
     "@troia/reconciler": "workspace:*",
-    "@troia/stellar-client": "workspace:*"
+    "@troia/stellar-client": "workspace:*",
+    "fastify": "5.9.0"
   },
   "devDependencies": {
     "@stellar/stellar-base": "15.0.0",

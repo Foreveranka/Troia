@@ -1,0 +1,15 @@
+[package]
+name = "troia_escrow"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "26.0.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "26.0.0", features = ["testutils"] }
+troy_pool = { path = "../troy_pool" }

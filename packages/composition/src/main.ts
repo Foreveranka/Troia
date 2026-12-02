@@ -31,6 +31,10 @@ import {
 import type { AlertSink } from './observability.js';
 import { buildBankTransferConfig } from './bank-transfer-config.js';
 import { TrMockAnchorProvider } from './tr-mock-anchor-provider.js';
+import { MerchantService, SorobanEscrowChain } from './merchant-service.js';
+import { OrderDb } from './order-db.js';
+import { toPublicStatus } from '@troia/backend';
+import type { Ledger } from '@troia/ledger';
 
 /** A poisoned durable log means nothing can be booked any more: every later tick would re-run the effects that
  *  precede the write — including on-chain mints — and record none of them. There is no safe way to continue, so
@@ -130,13 +134,108 @@ async function main(): Promise<void> {
   );
   if (bankTransfer?.provider instanceof TrMockAnchorProvider)
     await bankTransfer.provider.checkReady();
-  const server = createServer({ ...deps, ...(bankTransfer === undefined ? {} : { bankTransfer }) });
+  const running: { server?: ReturnType<typeof createServer> } = {};
+  const escrowContract = env.TROIA_ESCROW_CONTRACT?.trim();
+  const merchantDb = escrowContract ? new OrderDb(join(dataDir, 'merchant.db')) : undefined;
+  const merchant =
+    escrowContract && merchantDb
+      ? new MerchantService({
+          db: merchantDb,
+          origin: env.TROIA_PUBLIC_ORIGIN?.trim() || 'https://troiapay.xyz',
+          escrow: escrowContract,
+          pool: deployment.troyPool,
+          issuer: deployment.usdcIssuer,
+          tokenContract: deployment.usdcSacContractId,
+          chain: new SorobanEscrowChain(
+            merchantDb,
+            escrowContract,
+            requireEnv(env, 'TROIA_KEEPER_SECRET'),
+            deps.network.rpcUrl,
+          ),
+          context(id) {
+            const record = running.server?.registry.getByOrderId(id);
+            const evidence = deps.ports.store.settledEvidence(id);
+            return {
+              started: record !== undefined,
+              fundingHash: evidence?.record.txHash ?? null,
+              ...(record
+                ? {
+                    status:
+                      record.ctx.bankReview || deps.ports.store.isLossFlagged(id)
+                        ? 'review'
+                        : toPublicStatus(record.state),
+                  }
+                : {}),
+            };
+          },
+          async preflight(wallet) {
+            const s = await deps.ports.stellar.loadDestinationSnapshot(wallet);
+            return (
+              s.exists &&
+              !s.memoRequired &&
+              s.trustlines.some(
+                (t) => t.assetCode === 'USDC' && t.assetIssuer === deployment.usdcIssuer,
+              )
+            );
+          },
+          async returned(order) {
+            const ledger = deps.settlement?.ledger as Ledger | undefined;
+            if (!ledger || !ledger.hasRef(order.id))
+              throw new Error('Funding accounting must complete before booking escrow return');
+            const ref = `escrow-return:${order.id}`;
+            if (ledger.hasRef(ref)) return;
+            const facts = deps.confirmed.get(order.id)?.order;
+            if (!facts) throw new Error('Funding facts missing');
+            const paid = BigInt(facts.paidPriceTry.replace('.', ''));
+            ledger.recordEscrowReturn({
+              ref,
+              usdcStroops: BigInt(order.amount),
+              valueKurus: paid - facts.spreadKurus,
+            });
+            // Do not make returned principal spendable: it remains reserved for the outstanding customer refund.
+            // In this process the original settled reservation/base already excludes it; startup restores a hold.
+          },
+        })
+      : undefined;
+  const server = createServer({
+    ...deps,
+    ...(merchant ? { merchantCheckout: merchant } : {}),
+    ...(bankTransfer === undefined ? {} : { bankTransfer }),
+  });
+  running.server = server;
+  merchant?.register(server.app);
+  if (merchant) {
+    await merchant.tick();
+    for (const order of merchant.all().filter((o) => o.state === 'expired_returned')) {
+      const held = await deps.ports.store.reserve(
+        `refund-liability:${order.id}`,
+        BigInt(order.amount),
+        365 * 86400_000,
+        Date.now(),
+      );
+      if (held.kind !== 'reserved')
+        throw new Error('Cannot reserve outstanding escrow refund liability');
+    }
+    let busy = false;
+    setInterval(() => {
+      if (busy) return;
+      busy = true;
+      void merchant
+        .tick()
+        .catch((e) => tickFailed('merchantEscrowTick', e))
+        .finally(() => {
+          busy = false;
+        });
+    }, 5000);
+  }
   server.app.get('/healthz', async () => ({
     status: 'ok',
     network: 'stellar-testnet',
     pool: deployment.troyPool,
     fundingMode,
     bankTransferMode: env.BANK_TRANSFER_MODE?.trim() || 'disabled',
+    merchantCheckout: merchant ? 'enabled' : 'disabled',
+    escrowContract: escrowContract ?? null,
   }));
 
   // D-17: metrics + alerting. GET /metrics serves the Prometheus text format; TROIA_ALERT_WEBHOOK_URL

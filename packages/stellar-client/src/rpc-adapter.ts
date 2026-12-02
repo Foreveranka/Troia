@@ -44,7 +44,7 @@ export class SorobanRpcAdapter implements RpcPort {
   private readonly timeoutMs: number;
 
   constructor(
-    rpcUrl: string,
+    private readonly rpcUrl: string,
     private readonly passphrase: string,
     opts?: { allowHttp?: boolean; timeoutMs?: number },
   ) {
@@ -130,12 +130,35 @@ export class SorobanRpcAdapter implements RpcPort {
   }
 
   async latestLedger(): Promise<LedgerHead> {
-    const res = await withTimeout(
-      this.server.getLatestLedger(),
-      this.timeoutMs,
-      'rpc.latestLedger',
-    );
-    return { sequence: res.sequence, closeTimeUnix: Number(res.closeTime) };
+    // Read the JSON head fields directly. SDK 15 eagerly decodes an unused SCP XDR
+    // extension that newer network protocols can add, breaking otherwise valid head reads.
+    const response = await fetch(this.rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getLatestLedger' }),
+      signal: AbortSignal.timeout(this.timeoutMs),
+      redirect: 'error',
+    });
+    if (!response.ok) throw new Error('RPC ledger head unavailable');
+    const body = (await response.json()) as {
+      id?: unknown;
+      error?: unknown;
+      result?: { sequence?: unknown; closeTime?: unknown };
+    };
+    const sequence = body.result?.sequence,
+      rawTime = body.result?.closeTime;
+    const closeTime =
+      typeof rawTime === 'string' && /^\d+$/.test(rawTime) ? Number(rawTime) : rawTime;
+    if (
+      body.id !== 1 ||
+      body.error ||
+      !Number.isSafeInteger(sequence) ||
+      (sequence as number) <= 0 ||
+      !Number.isSafeInteger(closeTime) ||
+      (closeTime as number) <= 0
+    )
+      throw new Error('Invalid RPC ledger head');
+    return { sequence: sequence as number, closeTimeUnix: closeTime as number };
   }
 
   /** Read a holder's SAC balance (stroops) by SIMULATING a read-only `balance(holder)` — no tx is submitted,

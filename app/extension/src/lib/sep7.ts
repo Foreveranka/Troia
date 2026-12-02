@@ -4,6 +4,8 @@
 
 export interface Sep7Pay {
   readonly merchantOrderToken?: string;
+  readonly hareLinkSlug?: string;
+  readonly hareLinkToken?: string;
   readonly operation: 'pay';
   readonly destination: string;
   readonly amount: string;
@@ -30,6 +32,10 @@ export function parseSep7(uri: string): Sep7Pay | null {
 
   return {
     ...(params.has('troia_order') ? { merchantOrderToken: params.get('troia_order')! } : {}),
+    ...(params.has('troia_harelink') ? { hareLinkSlug: params.get('troia_harelink')! } : {}),
+    ...(params.has('troia_harelink_token')
+      ? { hareLinkToken: params.get('troia_harelink_token')! }
+      : {}),
     operation: 'pay',
     destination,
     amount,

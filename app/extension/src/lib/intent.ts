@@ -10,6 +10,8 @@ import type { BankTransferInstructions } from './bank-transfer';
 
 export interface IntentBody {
   readonly merchantOrderToken?: string;
+  readonly hareLinkSlug?: string;
+  readonly hareLinkToken?: string;
   readonly paymentMethod?: 'card' | 'bank_transfer';
   readonly orderId: string;
   readonly destination: string;
@@ -151,6 +153,9 @@ export async function buildIntentBody(detection: Detection): Promise<BuildIntent
     ok: true,
     body: {
       ...(sep7.merchantOrderToken ? { merchantOrderToken: sep7.merchantOrderToken } : {}),
+      ...(sep7.hareLinkSlug
+        ? { hareLinkSlug: sep7.hareLinkSlug, hareLinkToken: sep7.hareLinkToken }
+        : {}),
       orderId,
       destination: sep7.destination,
       amountStroops: stroops.toString(),

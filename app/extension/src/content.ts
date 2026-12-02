@@ -18,7 +18,7 @@ import { formatApproxTry, toStroops } from './lib/amount';
 import type { IntentOutcome, StatusOutcome, ReceiptOutcome } from './lib/backend';
 import type { PopupState, QuoteOutcome } from './lib/messages';
 import { bankErrorCopy } from './lib/bank-transfer';
-import { BANK_TRANSFER_DEMO } from './lib/config';
+import { BANK_TRANSFER_DEMO, HARELINK_ORIGIN } from './lib/config';
 import { newDemoBankTransfer } from './lib/bank-transfer-demo';
 import type { BankTransferInstructions } from './lib/bank-transfer';
 
@@ -36,6 +36,25 @@ const CONFIRM_MAX_POLLS = 80; // ~4 min at 3s — after payment received, awaiti
 const RETRY_TIMEOUT_MS = 6000; // how long we wait for the storefront to mint a fresh order before giving up
 
 let currentUri: string | null = null;
+let hareLinkUri: string | null = null;
+let hareLinkPage: string | null = null;
+function detectHareLink(): void {
+  if (location.origin !== HARELINK_ORIGIN || hareLinkPage === location.pathname) return;
+  hareLinkPage = location.pathname;
+  hareLinkUri = null;
+  const match = /^\/pay\/([A-Za-z0-9]{12})$/.exec(location.pathname);
+  if (!match || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
+  const page = location.pathname;
+  chrome.runtime.sendMessage(
+    { type: 'TROIA_HARELINK', slug: match[1] },
+    (response: { ok: boolean; sep7?: string } | undefined) => {
+      if (chrome.runtime.lastError || location.pathname !== page || !response?.ok || !response.sep7)
+        return;
+      hareLinkUri = response.sep7;
+      scan();
+    },
+  );
+}
 let handle: BannerHandle | null = null;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let inFlight = false; // a payment intent is being started / is in progress — blocks repeat clicks
@@ -127,14 +146,17 @@ function startPolling(
         const copy = statusCopy(res.status);
         const { kind, terminal } = copy;
         const text =
-          method === 'bank_transfer' && res.status === 'pending'
-            ? 'Banka tahsilatı bekleniyor…'
-            : copy.text;
+          location.origin === HARELINK_ORIGIN && res.status === 'payment_received'
+            ? 'USDC HareLink alıcısına gönderiliyor; doğrulama bekleniyor…'
+            : method === 'bank_transfer' && res.status === 'pending'
+              ? 'Banka tahsilatı bekleniyor…'
+              : copy.text;
         if (res.status === 'failed' && !sawProcessing) {
           // A clean pre-payment decline: the card was never charged (we never saw 'processing') and the order is
           // finished on the backend with its reservation released — so a fresh attempt is safe.
           h.setStatus(text, kind);
-          h.setRetry();
+          if (location.origin === HARELINK_ORIGIN) h.hidePay();
+          else h.setRetry();
         } else if (res.status === 'failed') {
           // Defense-in-depth, currently UNREACHABLE under the backend contract: public 'failed' is ONLY a clean
           // pre-charge decline (FailedClean), always reached with !sawProcessing — a charged-then-reversed order
@@ -162,6 +184,11 @@ function startPolling(
           if (terminal) h.hidePay(); // 'completed' — the banner is informational from here, no retry
         }
         if (res.status === 'completed') {
+          if (location.origin === HARELINK_ORIGIN) {
+            stopPolling();
+            location.reload();
+            return;
+          }
           // fetch the settlement proof (on-chain tx hash + the TRY charged), then tell the storefront to place
           // the order — so the confirmation + order details can show a "verify the tx yourself" link.
           chrome.runtime.sendMessage(
@@ -313,7 +340,8 @@ function requestQuote(
 }
 
 function scan(): void {
-  const uri = findSep7Uri();
+  detectHareLink();
+  const uri = location.origin === HARELINK_ORIGIN ? hareLinkUri : findSep7Uri();
   if (uri === currentUri) return; // nothing changed since the last scan
   currentUri = uri;
 

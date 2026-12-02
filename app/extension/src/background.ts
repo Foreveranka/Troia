@@ -4,8 +4,15 @@
 // from here is not subject to page CORS and stays isolated from the merchant origin. On a successful intent it
 // opens iyzico's hosted card page in a new tab; it also proxies status polls. It holds no keys and signs nothing.
 
-import { postIntent, getStatus, getReceipt, getQuote, simulateBankTransfer } from './lib/backend';
-import { ALLOWED_ORIGINS } from './lib/config';
+import {
+  postIntent,
+  getStatus,
+  getReceipt,
+  getQuote,
+  simulateBankTransfer,
+  prepareHareLink,
+} from './lib/backend';
+import { ALLOWED_ORIGINS, HARELINK_ORIGIN } from './lib/config';
 import type { ExtensionMessage } from './lib/messages';
 
 export {}; // make this a module service worker
@@ -65,6 +72,20 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
         : { ok: false, error: 'forbidden_origin' },
     );
     return false;
+  }
+
+  if (msg?.type === 'TROIA_HARELINK' && typeof msg.slug === 'string') {
+    if (
+      safeOrigin(sender.url ?? '') !== HARELINK_ORIGIN ||
+      new URL(sender.url!).pathname !== `/pay/${msg.slug}`
+    ) {
+      sendResponse({ ok: false, error: 'forbidden_origin' });
+      return false;
+    }
+    prepareHareLink(msg.slug).then(sendResponse, () =>
+      sendResponse({ ok: false, error: 'internal' }),
+    );
+    return true;
   }
 
   if (msg?.type === 'TROIA_INTENT' && msg.body !== undefined) {

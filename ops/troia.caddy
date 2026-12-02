@@ -1,5 +1,5 @@
 api.troiapay.xyz {
-    @public path /healthz /session /intent /quote/* /status/* /receipt/* /return /webhook /sandbox/bank-transfer/*/simulate /merchant/*
+    @public path /healthz /session /intent /quote/* /status/* /receipt/* /return /webhook /sandbox/bank-transfer/*/simulate /merchant/* /harelink/checkout/* /harelink/funding/*
     handle @public {
         reverse_proxy 127.0.0.1:3108
     }

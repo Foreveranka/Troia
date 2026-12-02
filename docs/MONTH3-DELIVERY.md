@@ -19,7 +19,7 @@ of elapsed work or an independently operated merchant partnership.
 - Authentication requires a wallet signature. Order creation fixes the authenticated payee,
   amount, issuer, reference and deadline. Removing the capability cannot downgrade a managed
   order into a direct legacy payout. API keys stay server-side and expire after 30 days.
-- The hosted Troia example merchant has been retired. HareLink is the external application tested; the payment used a dedicated test relay and Troia-controlled recipient, not a customer pilot. Native HareLink extension support is not yet included.
+- The hosted Troia example merchant has been retired. HareLink is the external application tested; the payment used a dedicated test relay and Troia-controlled recipient, not a customer pilot. Extension 0.0.3 and a backend worker now add bounded direct HareLink checkout; browser verification is pending reloading the extension.
 
 ## Deliverable 2 — Time-limited Soroban escrow
 

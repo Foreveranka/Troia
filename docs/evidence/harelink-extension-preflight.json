@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-02T22:57:05.416Z",
+  "network": "Stellar Testnet",
+  "extensionVersion": "0.0.3",
+  "hareLinkUrl": "https://stellar-paylink-lac.vercel.app/pay/Z7fH46qRkijx",
+  "liveProxyPreparation": 200,
+  "recipient": "GA2CB4PHLSX4MTF45NHTOBS4267OBSPMXQFKMCQOW5V7US5LKQMPAG7B",
+  "amount": "0.1000000",
+  "rejectedIntents": {
+    "missingCapability": 403,
+    "changedPayee": 403,
+    "changedAmount": 403
+  },
+  "fundingOrderExists": false,
+  "hareLinkStatus": "pending",
+  "browserPaymentVerified": false,
+  "note": "Preflight only; original HareLink remains pending until the user reloads extension 0.0.3 and the native browser checkout is exercised."
+}

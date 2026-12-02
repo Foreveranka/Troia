@@ -43,8 +43,10 @@ if (process.env.RUN_HARELINK_TESTNET !== '1')
   throw Error('Set RUN_HARELINK_TESTNET=1 for explicit test-only execution');
 const slug = linkSlug(process.argv[2]),
   base = 'https://api.troiapay.xyz',
-  dep = JSON.parse(readFileSync('deployment.testnet.json', 'utf8'));
-const dir = resolve('output/harelink-testnet');
+  dep = JSON.parse(
+    readFileSync(process.env.TROIA_DEPLOYMENT_PATH || 'deployment.testnet.json', 'utf8'),
+  );
+const dir = resolve(process.env.TROIA_HARELINK_STATE_DIR || 'output/harelink-testnet');
 mkdirSync(dir, { recursive: true, mode: 0o700 });
 const release = acquireProcessLock(dir);
 process.once('exit', release);
@@ -52,7 +54,9 @@ process.once('SIGINT', () => process.exit(130));
 process.once('SIGTERM', () => process.exit(143));
 const file = resolve(dir, `${slug}.json`);
 let state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-for (const name of readdirSync(dir).filter((n) => n.endsWith('.json') && n !== `${slug}.json`)) {
+for (const name of readdirSync(dir).filter(
+  (n) => /^[A-Za-z0-9]{12}\.json$/.test(n) && n !== `${slug}.json`,
+)) {
   const other = JSON.parse(readFileSync(resolve(dir, name), 'utf8'));
   if (!other.verified)
     throw Error('Finish or review the previous relay test before starting another');
@@ -139,7 +143,7 @@ if (state.verified) {
   process.exit(0);
 }
 const expected = state.expected,
-  secretPath = '.env.harelink-test-relay';
+  secretPath = process.env.TROIA_HARELINK_RELAY_SECRET_PATH || '.env.harelink-test-relay';
 const key = existsSync(secretPath)
   ? Keypair.fromSecret(readFileSync(secretPath, 'utf8').trim())
   : Keypair.random();
@@ -178,8 +182,10 @@ if (!recipient.balances.some(usdc))
   throw Error('HareLink destination cannot receive the test asset');
 state.recipientBalanceBefore ??= recipient.balances.find(usdc).balance;
 save();
+if (process.env.HARELINK_PREPARE_ONLY === '1') process.exit(0);
+const externalFunding = process.env.HARELINK_FUNDING_MODE === 'external';
 let current = await request(`${base}/status/${state.orderId}`);
-if (!current.ok || current.body.status === 'pending') {
+if (!externalFunding && (!current.ok || current.body.status === 'pending')) {
   const session = await api('/session', {}),
     headers = { 'x-troia-session': session.token };
   const body = {
@@ -203,10 +209,12 @@ if (!current.ok || current.body.status === 'pending') {
   if (!r.ok && r.status !== 409) throw Error('Could not simulate bank receipt');
 }
 for (let i = 0; i < 70 && !state.fundingReceipt; i++) {
-  const status = await api(`/status/${state.orderId}`);
+  const status = await api(
+    externalFunding ? `/harelink/funding/${state.orderId}` : `/status/${state.orderId}`,
+  );
   if (['review', 'failed'].includes(status.status)) throw Error('Troia funding requires review');
   if (status.status === 'completed') {
-    const receipt = await api(`/receipt/${state.orderId}`);
+    const receipt = externalFunding ? status : await api(`/receipt/${state.orderId}`);
     if (!receipt.txHash) throw Error('Confirmed funding receipt missing');
     state.fundingReceipt = receipt;
     state.phase = 'relay_funded';
@@ -351,8 +359,11 @@ const proof = {
   recipientBalanceBefore: state.recipientBalanceBefore,
   recipientBalanceAfter: after.balances.find(usdc).balance,
 };
-mkdirSync('docs/evidence', { recursive: true });
-writeFileSync('docs/evidence/harelink-testnet.json', JSON.stringify(proof, null, 2) + '\n');
+const proofFile = process.env.TROIA_HARELINK_STATE_DIR
+  ? resolve(dir, `${slug}.evidence.json`)
+  : 'docs/evidence/harelink-testnet.json';
+if (!process.env.TROIA_HARELINK_STATE_DIR) mkdirSync('docs/evidence', { recursive: true });
+writeFileSync(proofFile, JSON.stringify(proof, null, 2) + '\n', { mode: 0o600 });
 console.log(
   'PASS: HareLink independently verified PAID',
   proof.hareLinkUrl,

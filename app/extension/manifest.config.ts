@@ -1,4 +1,4 @@
-import { ANCHOR, WALLET_BRIDGE_URL } from './src/lib/config';
+import { ANCHOR, WALLET_BRIDGE_URL, HARELINK_ORIGIN } from './src/lib/config';
 import { defineManifest } from '@crxjs/vite-plugin';
 import { BACKEND_BASE_URL, STOREFRONT_ORIGINS } from './src/lib/deployment.generated';
 
@@ -10,7 +10,7 @@ const hostPattern = (origin: string): string => {
   const u = new URL(origin);
   return `${u.protocol}//${u.hostname}/*`;
 };
-const STOREFRONT_PATTERNS = [...new Set(STOREFRONT_ORIGINS.map(hostPattern))];
+const STOREFRONT_PATTERNS = [...new Set([...STOREFRONT_ORIGINS, HARELINK_ORIGIN].map(hostPattern))];
 const BACKEND_PATTERN = hostPattern(BACKEND_BASE_URL);
 
 // Typed MV3 manifest. Least privilege by design:
@@ -22,7 +22,7 @@ const BACKEND_PATTERN = hostPattern(BACKEND_BASE_URL);
 export default defineManifest({
   manifest_version: 3,
   name: 'Troia',
-  version: '0.0.2',
+  version: '0.0.3',
   description: 'Troy card checkout and Stellar testnet bank transfers',
   icons: {
     16: 'icons/icon-16.png',

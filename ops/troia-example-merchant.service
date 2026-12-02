@@ -1,0 +1,20 @@
+[Unit]
+Description=Troia separate example merchant (Stellar testnet)
+After=network-online.target troia.service
+Wants=network-online.target
+[Service]
+Type=simple
+User=troia-example
+Group=troia-example
+EnvironmentFile=/etc/troia-example/merchant.env
+ExecStart=/usr/bin/node /opt/troia-example/example-merchant.mjs
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+MemoryMax=128M
+UMask=0077
+[Install]
+WantedBy=multi-user.target

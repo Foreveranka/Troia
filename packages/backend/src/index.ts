@@ -71,6 +71,7 @@ export { InMemoryStore } from './store/in-memory-store.js';
 export type { InMemoryStoreOptions } from './store/in-memory-store.js';
 
 export { createApp, DEFAULT_SESSION_RATE_LIMIT } from './http/app.js';
+export type { MerchantCheckout } from './http/app.js';
 export type { AppDeps, IntentAuthConfig, Quote, QuoteFn } from './http/app.js';
 export {
   mintSessionToken,

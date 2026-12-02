@@ -340,12 +340,28 @@ describe('content script lifecycle (pay → poll → order placement)', () => {
     await vi.advanceTimersByTimeAsync(3000 * 85); // first tick sees processing (reset), then ~CONFIRM_MAX_POLLS more
 
     expect(statusText()).toBe(
-      'Ödeme alındı. Transfer biraz daha uzun sürüyor ve kısa süre içinde tamamlanacak. Bu pencereyi güvenle kapatabilirsiniz.',
+      'Ödeme alındı. Sonuç henüz doğrulanamadı; sipariş sayfasından takip edin ve yeniden ödeme yapmayın.',
     );
     const settled = statusPolls();
     expect(settled).toBeGreaterThan(1); // polled well past the first processing tick (budget was reset)
     await vi.advanceTimersByTimeAsync(3000 * 10);
     expect(statusPolls()).toBe(settled); // stopped
+  });
+
+  it('never places the order while merchant acceptance is pending, including after the poll budget', async () => {
+    const post = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
+    stub.script.intent = OPEN_INTENT;
+    stub.script.defaultStatus = 'awaiting_acceptance';
+    await loadWithBanner();
+    await clickPay();
+    await vi.advanceTimersByTimeAsync(3000 * 85);
+    expect(statusText()).toContain('Satıcının kabulü bekleniyor');
+    expect(statusText()).toContain('Yeniden ödeme yapmayın');
+    expect(post).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'TROIA_PAID' }),
+      expect.anything(),
+    );
+    expect((shadow().querySelector('.pay') as HTMLButtonElement).style.display).toBe('none');
   });
 
   it('does not fire a second intent when Pay is clicked again while a payment is in progress', async () => {

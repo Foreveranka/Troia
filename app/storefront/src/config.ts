@@ -3,6 +3,7 @@
 // when the shopper picks USDC on Stellar it renders a standard SEP-7 request that a browser extension can act on.
 
 import { USDC_ISSUER } from './deployment.generated';
+export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
 
 export const STORE = {
   name: 'STORE',

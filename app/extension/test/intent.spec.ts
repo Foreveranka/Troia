@@ -16,6 +16,12 @@ function payableUri(memo = 'ST-AB12CD', amount = '62.00'): string {
 }
 
 describe('buildIntentBody', () => {
+  it('preserves the merchant checkout capability through extension intent construction', async () => {
+    const capability = 'ab'.repeat(32);
+    const detection = evaluate(`${payableUri()}&troia_order=${capability}`)!;
+    const result = await buildIntentBody(detection);
+    expect(result.ok && result.body.merchantOrderToken).toBe(capability);
+  });
   it('builds a well-formed /intent body from a payable detection', async () => {
     const detection = evaluate(payableUri())!;
     const r = await buildIntentBody(detection);
@@ -97,4 +103,13 @@ describe('intentUiAction', () => {
     expect(a).toMatchObject({ kind: 'error', poll: false });
     expect(a.text.toLowerCase()).not.toContain('opening');
   });
+});
+
+it('keeps merchant acceptance pending and distinguishes USDC return from fiat refund', () => {
+  expect(statusCopy('payment_received').terminal).toBe(false);
+  expect(statusCopy('awaiting_acceptance').terminal).toBe(false);
+  const returned = statusCopy('expired_returned');
+  expect(returned.terminal).toBe(true);
+  expect(returned.text).toContain('inceleme');
+  expect(returned.text).toContain('yeniden ödeme göndermeyin');
 });

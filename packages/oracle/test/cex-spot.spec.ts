@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   BINANCE_SOURCE,
+  BTCTURK_SOURCE,
   BYBIT_SOURCE,
   LiveCexOracle,
   OKX_SOURCE,
   parseDecimalToE7,
+  fetchCexQuote,
 } from '../src/index.js';
 import type { FetchLike, OraclePolicy } from '../src/index.js';
 import { commissionBps, priceUsdc, STROOP } from '../../pricing/src/index.js';
@@ -14,6 +16,27 @@ import { commissionBps, priceUsdc, STROOP } from '../../pricing/src/index.js';
 
 const NOW = 1_700_000_000_000;
 const POLICY: OraclePolicy = { maxAgeMs: 5_000, deviationThresholdBps: 100, minQuorum: 2 };
+
+it('reads direct USDC/TRY decimal-string book once, retaining its timestamp', async () => {
+  let calls = 0;
+  const quote = await fetchCexQuote(
+    BTCTURK_SOURCE,
+    async () => {
+      calls++;
+      return {
+        json: async () => ({
+          data: { timestamp: NOW, bids: [['50.80', '10']], asks: [['50.82', '10']] },
+        }),
+      };
+    },
+    NOW,
+  );
+  expect(calls).toBe(1);
+  expect(quote).toEqual({ source: 'btcturk', tryPerUsdc: 508_100_000n, asOfMs: NOW });
+  expect(() =>
+    BTCTURK_SOURCE.parsePrice({ data: { bids: [['51', '1']], asks: [['50', '1']] } }),
+  ).toThrow();
+});
 
 /** Build the per-CEX ticker JSON each source expects (the USDCUSDT price is USDT-per-USDC), with an optional
  *  exchange timestamp (Bybit top-level `time`, OKX per-ticker `ts`; Binance's /ticker/price carries none). */

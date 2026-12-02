@@ -41,7 +41,14 @@ fn setup(pool_seed: i128) -> Ctx {
     // Mint USDC straight to the pool contract address (C-addresses need no trustline).
     token::StellarAssetClient::new(&env, &sac_id).mint(&pool, &pool_seed);
 
-    Ctx { env, pool, operator, admin, merchant, sac_id }
+    Ctx {
+        env,
+        pool,
+        operator,
+        admin,
+        merchant,
+        sac_id,
+    }
 }
 
 fn id(env: &Env, b: u8) -> BytesN<32> {
@@ -63,7 +70,8 @@ fn pay_happy_path_moves_usdc_and_marks_processed() {
     let tx_id = id(&c.env, 1);
     let memo = id(&c.env, 2);
 
-    c.client().pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo);
+    c.client()
+        .pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo);
 
     assert_eq!(c.usdc().balance(&c.merchant), STROOP); // merchant got 1 USDC
     assert_eq!(c.usdc().balance(&c.pool), 99 * STROOP); // pool debited
@@ -77,9 +85,11 @@ fn replay_same_tx_id_reverts_and_pays_only_once() {
     let tx_id = id(&c.env, 1);
     let memo = id(&c.env, 2);
 
-    c.client().pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo);
+    c.client()
+        .pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo);
     assert_eq!(
-        c.client().try_pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo),
+        c.client()
+            .try_pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo),
         Err(Ok(Error::AlreadyProcessed)),
     );
     assert_eq!(c.usdc().balance(&c.merchant), STROOP); // still exactly 1 USDC, never 2
@@ -93,7 +103,8 @@ fn insufficient_balance_reverts_without_paying() {
     let memo = id(&c.env, 2);
 
     assert_eq!(
-        c.client().try_pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo),
+        c.client()
+            .try_pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo),
         Err(Ok(Error::InsufficientBalance)),
     );
     assert_eq!(c.usdc().balance(&c.merchant), 0);
@@ -107,11 +118,13 @@ fn invalid_amount_zero_or_negative_reverts() {
     let memo = id(&c.env, 2);
 
     assert_eq!(
-        c.client().try_pay(&tx_id, &0, &405_000_000, &c.merchant, &memo),
+        c.client()
+            .try_pay(&tx_id, &0, &405_000_000, &c.merchant, &memo),
         Err(Ok(Error::InvalidAmount)),
     );
     assert_eq!(
-        c.client().try_pay(&tx_id, &-1, &405_000_000, &c.merchant, &memo),
+        c.client()
+            .try_pay(&tx_id, &-1, &405_000_000, &c.merchant, &memo),
         Err(Ok(Error::InvalidAmount)),
     );
     assert_eq!(c.usdc().balance(&c.merchant), 0);
@@ -126,12 +139,14 @@ fn paused_blocks_pay_and_unpause_restores_it() {
     c.client().pause();
     assert!(c.client().is_paused());
     assert_eq!(
-        c.client().try_pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo),
+        c.client()
+            .try_pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo),
         Err(Ok(Error::Paused)),
     );
 
     c.client().unpause();
-    c.client().pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo);
+    c.client()
+        .pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo);
     assert_eq!(c.usdc().balance(&c.merchant), STROOP);
 }
 
@@ -179,7 +194,8 @@ fn rotated_operator_can_pay_and_original_is_replaced() {
 
     let tx_id = id(&c.env, 1);
     let memo = id(&c.env, 2);
-    c.client().pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo);
+    c.client()
+        .pay(&tx_id, &STROOP, &405_000_000, &c.merchant, &memo);
     assert_eq!(c.usdc().balance(&c.merchant), STROOP);
 }
 
@@ -213,8 +229,13 @@ fn multi_order_integration_conserves_and_pays_each_merchant() {
     let m: [Address; 3] = core::array::from_fn(|_| Address::generate(&c.env));
     let amounts = [10 * STROOP, 25 * STROOP, 5 * STROOP];
     for k in 0..3 {
-        c.client()
-            .pay(&id(&c.env, k as u8 + 1), &amounts[k], &405_000_000, &m[k], &id(&c.env, 100 + k as u8));
+        c.client().pay(
+            &id(&c.env, k as u8 + 1),
+            &amounts[k],
+            &405_000_000,
+            &m[k],
+            &id(&c.env, 100 + k as u8),
+        );
     }
     assert_eq!(c.usdc().balance(&m[0]), 10 * STROOP);
     assert_eq!(c.usdc().balance(&m[1]), 25 * STROOP);
@@ -250,12 +271,19 @@ fn fuzz_conservation_and_pay_at_most_once() {
         // range ~[-1 USDC, +3 USDC]: mixes InvalidAmount, valid, and over-balance cases.
         let amount = ((r >> 16) % (4 * STROOP as u64)) as i128 - STROOP;
 
-        let res = c
-            .client()
-            .try_pay(&id(&c.env, idx as u8), &amount, &405_000_000, merchant, &id(&c.env, 200 - idx as u8));
+        let res = c.client().try_pay(
+            &id(&c.env, idx as u8),
+            &amount,
+            &405_000_000,
+            merchant,
+            &id(&c.env, 200 - idx as u8),
+        );
 
         if matches!(res, Ok(Ok(()))) {
-            assert!(!succeeded[idx], "tx_id {idx} settled twice — double-pay shield breached");
+            assert!(
+                !succeeded[idx],
+                "tx_id {idx} settled twice — double-pay shield breached"
+            );
             succeeded[idx] = true;
         }
 

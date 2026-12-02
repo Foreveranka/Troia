@@ -46,6 +46,8 @@ export function parseDecimalToE7(s: string): bigint {
  *  carries it, the observation timestamp) from its JSON. The USDC/USDT endpoint is the exchange's USDCUSDT
  *  ticker, whose price is quote-per-base = USDT per USDC (NOT USDC per USDT). */
 export interface CexSource {
+  /** A direct TRY/USDC market needs only the first endpoint, without a synthetic USDT leg. */
+  readonly directTryPerUsdc?: boolean;
   readonly name: string;
   readonly tryUsdtUrl: string;
   readonly usdcUsdtUrl: string;
@@ -76,8 +78,30 @@ export const OKX_SOURCE: CexSource = {
   parseAsOfMs: (p) => optMs(prop(index(prop(p, 'data'), 0), 'ts')), // per-ticker ts (ms string)
 };
 
-/** Binance + Bybit + OKX — a genuine 3-source majority for the deviation/quorum guards. */
-export const DEFAULT_CEX_SOURCES: readonly CexSource[] = [BINANCE_SOURCE, BYBIT_SOURCE, OKX_SOURCE];
+/** USDC/TRY best bid/ask prices are decimal strings; no floating-point price conversion. */
+export const BTCTURK_SOURCE: CexSource = {
+  name: 'btcturk',
+  directTryPerUsdc: true,
+  tryUsdtUrl: 'https://api.btcturk.com/api/v2/orderbook?pairSymbol=USDCTRY',
+  usdcUsdtUrl: 'https://api.btcturk.com/api/v2/orderbook?pairSymbol=USDCTRY',
+  parsePrice(p) {
+    const data = prop(p, 'data');
+    const bid = parseDecimalToE7(reqStr(index(index(prop(data, 'bids'), 0), 0)));
+    const ask = parseDecimalToE7(reqStr(index(index(prop(data, 'asks'), 0), 0)));
+    if (bid <= 0n || ask < bid) throw Error('Invalid BtcTurk book');
+    const mid = (bid + ask) / 2n;
+    return `${mid / RATE_SCALE}.${(mid % RATE_SCALE).toString().padStart(7, '0')}`;
+  },
+  parseAsOfMs: (p) => optMs(prop(prop(p, 'data'), 'timestamp')),
+};
+
+/** Distinct exchanges; a removed market drops out without weakening the configured quorum. */
+export const DEFAULT_CEX_SOURCES: readonly CexSource[] = [
+  BINANCE_SOURCE,
+  BYBIT_SOURCE,
+  OKX_SOURCE,
+  BTCTURK_SOURCE,
+];
 
 interface Leg {
   readonly priceE7: bigint;
@@ -109,6 +133,8 @@ export async function fetchCexQuote(
 ): Promise<SourceQuote | null> {
   try {
     const tryLeg = await fetchLeg(source.tryUsdtUrl, source, fetch, net);
+    if (source.directTryPerUsdc)
+      return { source: source.name, tryPerUsdc: tryLeg.priceE7, asOfMs: tryLeg.asOfMs ?? nowMs };
     const usdcLeg = await fetchLeg(source.usdcUsdtUrl, source, fetch, net);
     const tryPerUsdc = (tryLeg.priceE7 * usdcLeg.priceE7) / RATE_SCALE; // TRY/USDT × USDT/USDC
     const asOfMs = Math.min(tryLeg.asOfMs ?? nowMs, usdcLeg.asOfMs ?? nowMs);

@@ -2,16 +2,19 @@
   "usdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
   "usdcSacContractId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "troyPool": "CC6EUL2AAAAUR67TYG6MKNRN5BD3WGKIH72PT3TH7VM4UU5K7AAYNFJI",
-  "operatorPublic": "GDSQGGVYA4BVMSQMZP4UPECMIY77L3NTZZ6A4JXL6X6YXS22GJFMR2BP",
+  "operatorPublic": "GBFQHVW3MHLG4H3WBGO53I7MYW7TF34H7HFWUIXHNACIZFJQXCRPUAIB",
   "adminPublic": "GA7ODBZRM6Z4PQWXTCGCPJ5Q6NXWTUCZCII6XBG6PWDQVLVSJBCBSSPB",
-  "backendUrl": "https://troia-extension.vercel.app/api",
+  "backendUrl": "https://troiapay.xyz/api",
   "storefrontOrigins": [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:5174",
     "http://127.0.0.1:5174",
     "https://troia-demo-store.vercel.app",
-    "https://troia-extension.vercel.app"
+    "https://troia-extension.vercel.app",
+    "https://troiapay.xyz"
   ],
-  "walletBridgeUrl": "https://troia-extension.vercel.app/wallet"
+  "walletBridgeUrl": "https://troiapay.xyz/wallet",
+  "escrowContract": "CDNK7GT7NDBAUY64CGFDUAHP3GXCCXKKD5CWH7LCYN6O3ERSH6PTN6IE",
+  "keeperPublic": "GCKU5IJECTANEIKSYFDDKN4YJZUVN2FFKACBLQIYOQN2XLH4XOLUZ7QC"
 }

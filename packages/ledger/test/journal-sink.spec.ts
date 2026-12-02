@@ -11,6 +11,29 @@ const STROOP = 10_000_000n;
 const USER = 405_000n; // 4050.00 TRY in kurus
 const SPREAD = 5_000n;
 
+it('persists escrow returns as outstanding customer refunds, without recording fiat repayment', () => {
+  const sink = spySink();
+  const ledger = new Ledger(sink);
+  sink.bind(ledger);
+  const entry = ledger.recordEscrowReturn({
+    ref: 'escrow-return:order-1',
+    usdcStroops: STROOP,
+    valueKurus: 4000n,
+  });
+  expect(entry.kind).toBe('ESCROW_RETURN');
+  expect(ledger.nativeBalance('USDC_POOL')).toBe(STROOP);
+  expect(ledger.balanceKurus('CUSTOMER_REFUNDS')).toBe(-4000n);
+  expect(ledger.balanceKurus('FIAT_CASH')).toBe(0n);
+  expect(decodeJournalEntry(sink.calls[0]!)).toEqual(entry);
+  expect(() =>
+    ledger.recordEscrowReturn({
+      ref: entry.ref,
+      usdcStroops: STROOP,
+      valueKurus: 4000n,
+    }),
+  ).toThrow(LedgerError);
+});
+
 /** A sink that records what it was handed AND how many entries the ledger held at that instant. `lengthAtCall`
  *  is the assertion that matters: if the durable write really precedes the in-memory push, the ledger must still
  *  be one entry short when the sink runs — i.e. lengthAtCall[i] === seq of the entry being written. */

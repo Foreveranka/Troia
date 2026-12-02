@@ -93,6 +93,9 @@ importers:
       '@troia/stellar-client':
         specifier: workspace:*
         version: link:../stellar-client
+      fastify:
+        specifier: 5.9.0
+        version: 5.9.0
     devDependencies:
       '@stellar/stellar-base':
         specifier: 15.0.0

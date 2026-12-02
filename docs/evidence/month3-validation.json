@@ -1,0 +1,28 @@
+{
+  "network": "Stellar Testnet",
+  "fullLocalGate": "just ci passed (workspace, lint, format, extension, storefront, gamestore, Rust, offline reconciliation and tamper verification)",
+  "workspaceTests": 946,
+  "extensionTests": 164,
+  "storefrontTests": 4,
+  "contractTests": 18,
+  "extensionFollowup": "After the full gate, merchant-acceptance timeout copy was improved; extension build, all 164 tests and focused lint passed.",
+  "liveScenarios": [
+    "IBAN simulation -> escrow -> merchant signature -> USDC released",
+    "IBAN simulation -> escrow -> deadline -> original pool return",
+    "iyzico published TROY sandbox card -> escrow -> merchant signature -> USDC released",
+    "consistent backup, SIGKILL automatic restart, three unchanged receipts and refund liability retained"
+  ],
+  "browserChecks": [
+    "merchant panel rendered",
+    "missing Freighter is reported without an indefinite spinner",
+    "example merchant creates order and redirects to hosted checkout",
+    "completed checkout shows acceptance transaction proof and no payment request",
+    "expired checkout distinguishes pool return from outstanding TRY refund"
+  ],
+  "boundaries": [
+    "IBAN is Troia local simulator, not a live bank or external anchor credit",
+    "Wallet signing was tested with a dedicated programmatic test merchant; no claim of a new human Freighter user session",
+    "Example merchant is a Troia-operated fixture, not an independent seller partnership",
+    "No new customer interviews or user recordings fabricated"
+  ]
+}

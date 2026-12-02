@@ -29,6 +29,12 @@ Troia is a Chrome extension with card and IBAN merchant checkout, plus a separat
 2. Same doc, **§3 (Package layout)** + **§7 (Invariants)** — what the pieces are, and the rule each one upholds.
 3. [`packages/core/src/state-machine.ts`](packages/core/src/state-machine.ts) alongside **§4 (State machine)** — the code next to its spec.
 
+**Month 3:** [Merchant panel](https://troiapay.xyz/merchant) · [separate example merchant](https://merchant-demo.troiapay.xyz/)
+· [integration guide](docs/merchant-integration.md) · [delivery and transaction proofs](docs/MONTH3-DELIVERY.md).
+Managed orders now support time-limited Soroban escrow: merchant signature releases USDC before the deadline;
+expiry returns it to the original funding pool. The IBAN demo uses an explicitly labelled local simulator;
+real fiat refunds and mainnet are outside this release.
+
 **Which doc do I need?**
 
 | I want to…                                 | Read                                                                 |

@@ -11,9 +11,15 @@ export const KURUS_PER_TRY = 100n; // TRY has 2 decimals (kuruş)
 
 // Assets increase on the DEBIT side; income/equity increase on the CREDIT side. Each account is bound to
 // exactly one native currency, so a leg can never be mis-tagged.
-export type Account = 'FIAT_CASH' | 'USDC_POOL' | 'SPREAD_REVENUE' | 'PSP_FEE' | 'EXTERNAL_FUNDING';
+export type Account =
+  | 'FIAT_CASH'
+  | 'USDC_POOL'
+  | 'SPREAD_REVENUE'
+  | 'PSP_FEE'
+  | 'EXTERNAL_FUNDING'
+  | 'CUSTOMER_REFUNDS';
 export type Currency = 'TRY' | 'USDC';
-export type EntryKind = 'SETTLEMENT' | 'TOPUP';
+export type EntryKind = 'SETTLEMENT' | 'TOPUP' | 'ESCROW_RETURN';
 
 const ACCOUNT_CURRENCY: Record<Account, Currency> = {
   FIAT_CASH: 'TRY', // TRY we custody at the PSP/bank
@@ -21,6 +27,7 @@ const ACCOUNT_CURRENCY: Record<Account, Currency> = {
   SPREAD_REVENUE: 'TRY', // transparent margin (ADR-4)
   PSP_FEE: 'TRY', // processing cost (expense)
   EXTERNAL_FUNDING: 'TRY', // counter-account for pool top-ups (rebalance / minted testnet USDC)
+  CUSTOMER_REFUNDS: 'TRY', // outstanding principal; NOT a completed fiat refund
 };
 
 export interface Leg {
@@ -168,7 +175,8 @@ export function decodeJournalEntry(payload: string): JournalEntry {
   if (v !== RECORD_VERSION) corrupt(`unsupported version ${String(v)}`);
   if (typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq < 0) corrupt('bad seq');
   if (typeof ref !== 'string' || ref.length === 0) corrupt('bad ref');
-  if (kind !== 'SETTLEMENT' && kind !== 'TOPUP') corrupt(`bad kind ${String(kind)}`);
+  if (kind !== 'SETTLEMENT' && kind !== 'TOPUP' && kind !== 'ESCROW_RETURN')
+    corrupt(`bad kind ${String(kind)}`);
   return Object.freeze({
     seq,
     ref,
@@ -331,6 +339,17 @@ export class Ledger {
       kind: 'TOPUP',
       debits: [{ account: 'USDC_POOL', native: usdcStroops, kurus: valueKurus }],
       credits: [{ account: 'EXTERNAL_FUNDING', native: valueKurus, kurus: valueKurus }],
+    });
+  }
+
+  recordEscrowReturn(input: TopUpInput): JournalEntry {
+    if (input.usdcStroops <= 0n || input.valueKurus <= 0n)
+      throw new LedgerError('InvalidSettlement', 'Invalid escrow return');
+    return this.post({
+      ref: input.ref,
+      kind: 'ESCROW_RETURN',
+      debits: [{ account: 'USDC_POOL', native: input.usdcStroops, kurus: input.valueKurus }],
+      credits: [{ account: 'CUSTOMER_REFUNDS', native: input.valueKurus, kurus: input.valueKurus }],
     });
   }
 

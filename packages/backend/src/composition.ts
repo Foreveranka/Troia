@@ -10,7 +10,7 @@ import type { FastifyInstance } from 'fastify';
 import type { EngineConfig, EnginePspConfig } from './engine/config.js';
 import type { EngineDeps } from './engine/events.js';
 import { createApp } from './http/app.js';
-import type { IntentAuthConfig, QuoteFn } from './http/app.js';
+import type { IntentAuthConfig, QuoteFn, MerchantCheckout } from './http/app.js';
 import { InMemoryOrderRegistry } from './http/order-registry.js';
 import type { OrderRegistry } from './http/order-registry.js';
 import type { PolicyConfig } from './policy.js';
@@ -118,6 +118,7 @@ export interface SettlementBundle {
 }
 
 export interface ServerDeps {
+  readonly merchantCheckout?: MerchantCheckout;
   /** Bank pricing is separate: never charge the card PSP's fees for a bank transfer. */
   readonly bankTransfer?: { readonly provider: BankTransferProvider; readonly quote: QuoteFn };
   readonly network: NetworkConfig;
@@ -175,6 +176,7 @@ export function createServer(d: ServerDeps): Server {
   const orderLocks = new KeyedMutex(); // ONE lock shared by the app AND the worker(s) (load-bearing per SPIKE-2)
   const registry = d.registry ?? new InMemoryOrderRegistry();
   const app = createApp({
+    ...(d.merchantCheckout ? { merchantCheckout: d.merchantCheckout } : {}),
     engine,
     registry,
     quote: d.quote,

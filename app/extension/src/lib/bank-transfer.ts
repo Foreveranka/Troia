@@ -85,7 +85,7 @@ export function renderBankTransfer(
     intro.className = 'bank-warning';
     intro.style.fontWeight = '600';
   }
-  const sandbox = details.providerId === 'tr-mock-anchor';
+  const sandbox = ['tr-mock-anchor', 'troia-sandbox'].includes(details.providerId);
   if (sandbox) {
     heading.textContent = 'Test banka transferi';
     intro.textContent =
@@ -185,10 +185,11 @@ export function renderBankTransfer(
         });
     });
     box.append(simulate);
-    note.textContent =
-      'Bu IBAN ve açıklama anchor’ın sandbox talimatıdır. Gerçek bankanızdan para göndermeyin.';
+    note.textContent = 'Test talimatıdır. Gerçek bankanızdan para göndermeyin.';
     status.textContent =
-      'Buton banka girişini simüle eder. Sipariş yalnızca anchor USDC transferi ve satıcı ödemesi doğrulandıktan sonra tamamlanır.';
+      details.providerId === 'troia-sandbox'
+        ? 'Test kuru: 1 test USDC = 50 test TL. Buton test banka girişini simüle eder. USDC hareketi Stellar testnet üzerinde doğrulanır.'
+        : 'Buton banka girişini simüle eder. Sipariş yalnızca anchor USDC transferi ve satıcı ödemesi doğrulandıktan sonra tamamlanır.';
   }
   return box;
 }

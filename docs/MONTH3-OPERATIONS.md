@@ -55,10 +55,10 @@ Monitor service logs, `troia_pool_drift_stroops`, pending/review orders, keeper/
 balances and contract TTL. The escrow exposes permissionless `expire`; elapsed time alone
 does not execute a transaction. Keeper outages delay returns but cannot redirect them.
 
-## Separate example merchant
+## Retired example merchant
 
-`https://merchant-demo.troiapay.xyz` runs `troia-example-merchant.service` as a separate
-unprivileged user. It has only its merchant API key, never payout/keeper/admin keys.
-Configuration is `/etc/troia-example/merchant.env`. Rotate the key through the wallet-auth
-flow before its 30-day expiry. Its fixed-price example does not represent a real seller
-or auto-approve orders. Use an actual merchant wallet for a customer pilot.
+The Troia-operated hosted example was disabled after the user selected HareLink instead.
+`troia-example-merchant.service` is disabled/inactive, its API key was revoked, and its dedicated
+DNS and Caddy route were removed. Existing source and server files remain as a reversible
+archive; no order data was deleted. Cardea, Damla, the Troia backend and daily backups remain
+active. See [HareLink interoperability evidence and limitations](HARELINK-TESTNET.md).

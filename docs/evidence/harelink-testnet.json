@@ -1,0 +1,57 @@
+{
+  "verifiedAt": "2026-12-02T22:36:19.914Z",
+  "network": "Stellar Testnet",
+  "hareLinkUrl": "https://stellar-paylink-lac.vercel.app/pay/XLeXjL0gAAxx",
+  "implementation": "CLI interoperability prototype; dedicated relay makes a classic Payment with HareLink text memo after verified Troia pool funding. This is not native extension support or an escrow acceptance run.",
+  "fundingMethod": "Troia local IBAN simulator; 50 test TRY per test USDC; no real fiat",
+  "request": {
+    "slug": "XLeXjL0gAAxx",
+    "destination": "GA2CB4PHLSX4MTF45NHTOBS4267OBSPMXQFKMCQOW5V7US5LKQMPAG7B",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "amountStroops": "1000000",
+    "amount": "0.1000000",
+    "memo": "PLWZSPG3HS9TZ55W",
+    "createdAt": "2026-12-02T22:27:56.798Z",
+    "expiresAt": null
+  },
+  "relay": "GB5WTDCZVX5YMSZ2I7CU5DU4E4FCFWBCOJOHFCHV62JBV3S4BWPCSGQ5",
+  "troiaFundingReceipt": {
+    "orderId": "hare-XLeXjL0gAAxx",
+    "status": "completed",
+    "txHash": "f9c6a12d06cff7788982861e4615b0c5ca3442ae701599e5fe0b30509cf1ceba",
+    "paidPriceTry": "5.00"
+  },
+  "classicPaymentHash": "e6d354727439e4ad57f18a537fa4cbb9df8ff0b86e75f98330d25deec53bb214",
+  "hareLinkVerification": {
+    "ok": true,
+    "data": {
+      "verified": true,
+      "receipt": {
+        "transactionHash": "e6d354727439e4ad57f18a537fa4cbb9df8ff0b86e75f98330d25deec53bb214",
+        "asset": "USDC",
+        "amount": "0.1",
+        "paidAt": "2026-12-02T22:36:09.974Z",
+        "explorerUrl": "https://stellar.expert/explorer/testnet/tx/e6d354727439e4ad57f18a537fa4cbb9df8ff0b86e75f98330d25deec53bb214"
+      }
+    }
+  },
+  "finalLink": {
+    "slug": "XLeXjL0gAAxx",
+    "destination": "GA2CB4PHLSX4MTF45NHTOBS4267OBSPMXQFKMCQOW5V7US5LKQMPAG7B",
+    "asset": {
+      "type": "credit_alphanum",
+      "code": "USDC",
+      "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+    },
+    "amount": "0.1",
+    "memo": "PLWZSPG3HS9TZ55W",
+    "title": "Troia integration test",
+    "description": null,
+    "status": "paid",
+    "expiresAt": null,
+    "createdAt": "2026-12-02T22:27:56.798Z",
+    "transactionHash": "e6d354727439e4ad57f18a537fa4cbb9df8ff0b86e75f98330d25deec53bb214"
+  },
+  "recipientBalanceBefore": "0.2000000",
+  "recipientBalanceAfter": "0.3000000"
+}

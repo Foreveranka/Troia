@@ -7,7 +7,8 @@ The old VPS database was unreachable and was not recovered; this instance starts
 from the live onchain balance. Historical October proofs below remain dated historical evidence.
 
 - Merchant panel: https://troiapay.xyz/merchant
-- Separate example merchant: https://merchant-demo.troiapay.xyz/
+- External interoperability test: [HareLink verified receipt](https://stellar-paylink-lac.vercel.app/pay/XLeXjL0gAAxx).
+  Uses a CLI classic-memo relay; see [scope and evidence](HARELINK-TESTNET.md). The former hosted example merchant is disabled.
 - Escrow: `CDNK7GT7NDBAUY64CGFDUAHP3GXCCXKKD5CWH7LCYN6O3ERSH6PTN6IE`
 - Current payout operator: `GBFQHVW3MHLG4H3WBGO53I7MYW7TF34H7HFWUIXHNACIZFJQXCRPUAIB`
 - Escrow keeper (separate fee account): `GCKU5IJECTANEIKSYFDDKN4YJZUVN2FFKACBLQIYOQN2XLH4XOLUZ7QC`

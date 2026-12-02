@@ -5,8 +5,9 @@
 // process.env except a real serve. Env parsing/validation lives in env.ts (unit-tested); this file is the thin,
 // side-effecting boot: every bad value fails closed (throw -> process.exit(1)), never a silent degrade.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { HareLinkCheckout } from './harelink-checkout.js';
 import { createServer } from '@troia/backend';
 import {
   INITIAL_DRIFT_STATE,
@@ -197,13 +198,59 @@ async function main(): Promise<void> {
           },
         })
       : undefined;
+  if (env.TROIA_HARELINK_SCRIPT && env.BANK_TRANSFER_MODE?.trim() !== 'local-sandbox')
+    throw new Error('HareLink bounded test bridge requires the explicit local bank sandbox');
+  const hareDir = join(dataDir, 'harelink');
+  const harelink = env.TROIA_HARELINK_SCRIPT
+    ? new HareLinkCheckout({
+        db: new OrderDb(join(dataDir, 'harelink.db')),
+        stateDir: hareDir,
+        secretPath: requireEnv(env, 'TROIA_HARELINK_RELAY_SECRET_PATH'),
+        script: resolve(env.TROIA_HARELINK_SCRIPT),
+        cwd: process.cwd(),
+        deploymentPath: resolve(env.TROIA_DEPLOYMENT_PATH || 'deployment.testnet.json'),
+        sessionSecret: deps.intentAuth!.secret,
+        context(id) {
+          const record = running.server?.registry.getByOrderId(id);
+          const evidence = deps.ports.store.settledEvidence(id);
+          return {
+            fundingHash: evidence?.record.txHash ?? null,
+            paidPriceTry: record?.ctx.paidPriceTry ?? null,
+            ...(record
+              ? {
+                  status:
+                    record.ctx.bankReview || deps.ports.store.isLossFlagged(id)
+                      ? 'review'
+                      : toPublicStatus(record.state),
+                }
+              : {}),
+          };
+        },
+      })
+    : undefined;
+  if (harelink) mkdirSync(hareDir, { recursive: true, mode: 0o700 });
+  const checkout = {
+    authorize(body: Record<string, unknown>) {
+      const first = harelink?.authorize(body);
+      if (first && ('error' in first || first.managed)) return first;
+      return merchant?.authorize(body) ?? { body, managed: false };
+    },
+    view(id: string) {
+      return harelink?.view(id) ?? merchant?.view(id);
+    },
+  };
   const server = createServer({
     ...deps,
-    ...(merchant ? { merchantCheckout: merchant } : {}),
+    ...(merchant || harelink ? { merchantCheckout: checkout } : {}),
     ...(bankTransfer === undefined ? {} : { bankTransfer }),
   });
   running.server = server;
   merchant?.register(server.app);
+  harelink?.register(server.app);
+  if (harelink)
+    setInterval(() => {
+      void harelink.tick().catch((e) => tickFailed('harelinkTick', e));
+    }, 5000);
   if (merchant) {
     await merchant.tick();
     for (const order of merchant.all().filter((o) => o.state === 'expired_returned')) {
@@ -235,6 +282,7 @@ async function main(): Promise<void> {
     fundingMode,
     bankTransferMode: env.BANK_TRANSFER_MODE?.trim() || 'disabled',
     merchantCheckout: merchant ? 'enabled' : 'disabled',
+    hareLinkCheckout: harelink ? 'testnet-bounded' : 'disabled',
     escrowContract: escrowContract ?? null,
   }));
 

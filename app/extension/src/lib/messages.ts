@@ -29,6 +29,7 @@ export interface QuoteRequestMessage {
 }
 
 export type ExtensionMessage =
+  | { readonly type: 'TROIA_HARELINK'; readonly slug: string }
   | IntentRequestMessage
   | StatusRequestMessage
   | ReceiptRequestMessage

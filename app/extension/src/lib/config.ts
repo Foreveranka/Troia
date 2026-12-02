@@ -22,7 +22,8 @@ export const BANK_TRANSFER_DEMO =
 
 /** The storefront origins the background worker will accept a message from. Enforced in `background.ts`; the
  *  manifest's port-less `matches` pattern is the coarser first gate, and this is the exact one. */
-export const ALLOWED_ORIGINS = STOREFRONT_ORIGINS;
+export const HARELINK_ORIGIN = 'https://stellar-paylink-lac.vercel.app';
+export const ALLOWED_ORIGINS = [...STOREFRONT_ORIGINS, HARELINK_ORIGIN];
 
 export const USDC_ASSET_CODE = 'USDC';
 

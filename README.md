@@ -35,7 +35,7 @@ Managed orders now support time-limited Soroban escrow: merchant signature relea
 expiry returns it to the original funding pool. The IBAN demo uses an explicitly labelled local simulator;
 real fiat refunds and mainnet are outside this release.
 The [HareLink interoperability test](docs/HARELINK-TESTNET.md) passed through a CLI classic-memo relay;
-native extension support for HareLink remains future work.
+Extension 0.0.3 now adds direct checkout on the original HareLink page; the guide records browser verification status and testnet limits.
 
 **Which doc do I need?**
 

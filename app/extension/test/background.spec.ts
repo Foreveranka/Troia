@@ -3,13 +3,20 @@ import { installChromeStub, type ChromeStub } from './fakes/chrome';
 
 // background.ts is the only backend-talking + tab-opening component. Mock the backend calls so the router is
 // tested in isolation (no real fetch), and drive its captured onMessage handler directly.
-const { postIntent, getStatus, getReceipt, getQuote } = vi.hoisted(() => ({
+const { postIntent, getStatus, getReceipt, getQuote, prepareHareLink } = vi.hoisted(() => ({
   postIntent: vi.fn(),
   getStatus: vi.fn(),
   getReceipt: vi.fn(),
   getQuote: vi.fn(),
+  prepareHareLink: vi.fn(),
 }));
-vi.mock('../src/lib/backend', () => ({ postIntent, getStatus, getReceipt, getQuote }));
+vi.mock('../src/lib/backend', () => ({
+  postIntent,
+  getStatus,
+  getReceipt,
+  getQuote,
+  prepareHareLink,
+}));
 
 // background's handler does its work in a promise .then; flush microtasks before asserting the reply.
 const flush = async (): Promise<void> => {
@@ -24,6 +31,7 @@ beforeEach(() => {
   getStatus.mockReset();
   getReceipt.mockReset();
   getQuote.mockReset();
+  prepareHareLink.mockReset();
   stub = installChromeStub();
 });
 
@@ -365,4 +373,26 @@ describe('background message router', () => {
     expect(postIntent).not.toHaveBeenCalled();
     expect(stub.tabsCreate).not.toHaveBeenCalled();
   });
+});
+
+it('prepares HareLink only for the matching real payment page, not another allowed storefront', async () => {
+  const handler = await loadRouter(),
+    response = vi.fn(),
+    slug = 'aBCd12345678';
+  handler({ type: 'TROIA_HARELINK', slug }, SENDER, response);
+  expect(prepareHareLink).not.toHaveBeenCalled();
+  handler(
+    { type: 'TROIA_HARELINK', slug },
+    { url: 'https://stellar-paylink-lac.vercel.app/pay/OTHER1234567' },
+    response,
+  );
+  expect(prepareHareLink).not.toHaveBeenCalled();
+  prepareHareLink.mockResolvedValue({ ok: true, sep7: 'request' });
+  handler(
+    { type: 'TROIA_HARELINK', slug },
+    { url: `https://stellar-paylink-lac.vercel.app/pay/${slug}` },
+    response,
+  );
+  await flush();
+  expect(prepareHareLink).toHaveBeenCalledExactlyOnceWith(slug);
 });

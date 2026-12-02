@@ -8,7 +8,7 @@ from the live onchain balance. Historical October proofs below remain dated hist
 
 - Merchant panel: https://troiapay.xyz/merchant
 - External interoperability test: [HareLink verified receipt](https://stellar-paylink-lac.vercel.app/pay/XLeXjL0gAAxx).
-  Uses a CLI classic-memo relay; see [scope and evidence](HARELINK-TESTNET.md). The former hosted example merchant is disabled.
+  That receipt proves the earlier CLI classic-memo relay; extension 0.0.3 adds direct checkout (browser verification pending). See [scope and evidence](HARELINK-TESTNET.md). The former hosted example merchant is disabled.
 - Escrow: `CDNK7GT7NDBAUY64CGFDUAHP3GXCCXKKD5CWH7LCYN6O3ERSH6PTN6IE`
 - Current payout operator: `GBFQHVW3MHLG4H3WBGO53I7MYW7TF34H7HFWUIXHNACIZFJQXCRPUAIB`
 - Escrow keeper (separate fee account): `GCKU5IJECTANEIKSYFDDKN4YJZUVN2FFKACBLQIYOQN2XLH4XOLUZ7QC`

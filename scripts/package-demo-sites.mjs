@@ -49,6 +49,8 @@ for (const [app, name, paths] of [
       'webhook',
       'sandbox/bank-transfer/:order/simulate',
       'merchant/:path*',
+      'harelink/checkout/:slug',
+      'harelink/funding/:order',
     ])
       rewrites.unshift({ source: `/api/${path}`, destination: `${upstream.origin}/${path}` });
   }

@@ -329,3 +329,43 @@ export async function simulateBankTransfer(
     return { ok: false };
   }
 }
+
+/** Bind a request read from HareLink's own API; no payment is started by preparation. */
+export async function prepareHareLink(
+  slug: string,
+  opts: PostIntentOptions = {},
+): Promise<{ ok: true; sep7: string } | { ok: false; error: string }> {
+  if (!/^[A-Za-z0-9]{12}$/.test(slug)) return { ok: false, error: 'InvalidHareLink' };
+  const base = opts.baseUrl ?? BACKEND_BASE_URL,
+    doFetch = opts.fetchImpl ?? fetch;
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const session = await fetchSessionToken(base, doFetch, POLL_TIMEOUT_MS);
+      if (!session.ok) return session;
+      const res = await fetchWithTimeout(
+        doFetch,
+        `${base}/harelink/checkout/${slug}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-troia-session': session.token },
+          body: '{}',
+        },
+        opts.timeoutMs ?? 60_000,
+      );
+      if (res.status === 401) {
+        resetSessionCache();
+        continue;
+      }
+      const data: unknown = await res.json();
+      return res.ok &&
+        isRecord(data) &&
+        data.network === 'stellar-testnet' &&
+        typeof data.sep7 === 'string'
+        ? { ok: true, sep7: data.sep7 }
+        : { ok: false, error: 'HareLinkUnavailable' };
+    }
+  } catch {
+    /* Uncertain preparation never starts an intent. */
+  }
+  return { ok: false, error: 'HareLinkUnavailable' };
+}

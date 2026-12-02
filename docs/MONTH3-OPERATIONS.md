@@ -62,3 +62,14 @@ The Troia-operated hosted example was disabled after the user selected HareLink 
 DNS and Caddy route were removed. Existing source and server files remain as a reversible
 archive; no order data was deleted. Cardea, Damla, the Troia backend and daily backups remain
 active. See [HareLink interoperability evidence and limitations](HARELINK-TESTNET.md).
+
+## HareLink direct checkout
+
+The service release `harelink-native-20261203` enables the bounded extension integration through
+`TROIA_HARELINK_SCRIPT` and `TROIA_HARELINK_RELAY_SECRET_PATH`. Only testnet/local-sandbox
+configuration is allowed. The relay key is mode 0600 and is distinct from operator/keeper
+keys. Its public address is `GB5WTDCZVX5YMSZ2I7CU5DU4E4FCFWBCOJOHFCHV62JBV3S4BWPCSGQ5`.
+Bindings and signed transaction state are under the pool's `harelink.db` and `harelink/`
+directory. Preserve them across upgrades and never replace an unresolved funding order.
+The worker receives only a narrow environment and never simulates the buyer's fiat leg.
+See [direct checkout scope and verification status](HARELINK-TESTNET.md).
